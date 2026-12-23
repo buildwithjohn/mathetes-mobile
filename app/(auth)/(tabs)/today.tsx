@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { format } from "date-fns";
-import { ChevronRight, BookOpen, Sunrise, NotebookPen } from "lucide-react-native";
+import { ChevronRight, BookOpen, Sunrise, NotebookPen, Compass, ArrowRight } from "lucide-react-native";
 import { AnimatedFlame } from "@/components/AnimatedFlame";
 import { ContentSignalBar } from "@/components/ContentSignalBar";
 import { PressableScale } from "@/components/PressableScale";
@@ -290,6 +290,33 @@ export default function Today() {
 
           {/* CONTENT SHEET — rises over the image edge for depth */}
           <View className="-mt-6 rounded-t-[30px] bg-parchment pt-7">
+          {/* NEWCOMER WELCOME — a gentle, self-dismissing invitation to begin */}
+          {progress.newcomer ? (
+            <View className="px-5 pb-3">
+              <PressableScale
+                haptic="light"
+                onPress={() => router.push("/path")}
+                className="overflow-hidden rounded-2xl border border-copper/30 bg-copper/5 px-5 py-4"
+              >
+                <View className="flex-row items-center gap-2">
+                  <Compass color={colors.copperDeep} size={15} strokeWidth={2.2} />
+                  <Text className="font-sans-semibold text-[11px] uppercase text-copper-deep" style={{ letterSpacing: 1.3 }}>
+                    New here
+                  </Text>
+                </View>
+                <Text className="mt-2 font-display text-[19px] leading-[24px] text-ink">
+                  Begin the journey
+                </Text>
+                <Text className="mt-1.5 text-[13px] leading-[19px] text-ink-soft">
+                  Start where every disciple starts, with who you are in Him. One small step today.
+                </Text>
+                <View className="mt-3 flex-row items-center gap-1.5">
+                  <Text className="font-sans-semibold text-[13px] text-copper-deep">See the path</Text>
+                  <ArrowRight color={colors.copperDeep} size={15} strokeWidth={2.2} />
+                </View>
+              </PressableScale>
+            </View>
+          ) : null}
           {/* DAILY LOOP — the one clear goal for today, the spine of the habit */}
           <View className="px-5 pb-1">
             <DailyGoalCard

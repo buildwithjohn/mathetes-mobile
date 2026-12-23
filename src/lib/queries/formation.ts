@@ -153,6 +153,10 @@ export type TodayProgress = {
   done: Record<DailyStepKey, boolean>;
   // The most recent badge earned today, if any, to celebrate on the home screen.
   badgeToday: EarnedFormationBadge | null;
+  // True for a member who has never logged any formation activity or earned any
+  // badge: used to gently welcome newcomers to the start of the journey. Becomes
+  // false on their first action, so the welcome self-dismisses.
+  newcomer: boolean;
 };
 
 // Derives today's daily goal (read the Word, sit with the devotional, write a
@@ -181,6 +185,9 @@ export function useTodayProgress(): TodayProgress {
     (badges.data ?? []).find((b) => (b.earned_at ?? "").slice(0, 10) === today) ??
     null;
 
+  const everActive =
+    (rhythm.data ?? []).length > 0 || (badges.data ?? []).length > 0;
+
   return {
     ready: rhythm.isSuccess,
     total,
@@ -188,6 +195,7 @@ export function useTodayProgress(): TodayProgress {
     complete: doneCount >= total,
     done,
     badgeToday,
+    newcomer: rhythm.isSuccess && badges.isSuccess && !everActive,
   };
 }
 
@@ -263,17 +271,20 @@ export function useCompleteCampaign() {
   const queryClient = useQueryClient();
   const { data: profile } = useProfile();
   return useMutation({
-    mutationFn: async (campaignId: string) => {
+    mutationFn: async (args: { campaignId: string; kind: string }) => {
       if (!profile) throw new Error("Your profile is still loading.");
       const { error } = await supabase
         .from("formation_campaign_completions")
-        .upsert({ campaign_id: campaignId, user_id: profile.id });
+        .upsert({ campaign_id: args.campaignId, user_id: profile.id });
       if (error) throw error;
-      const { error: activityError } = await supabase.rpc("record_formation_activity", {
-        p_kind: "quest_complete",
-        p_target_key: campaignId,
-      });
-      if (activityError) throw activityError;
+      // Secondary: record the formation activity for the rhythm and badges.
+      // Non-fatal and kind-aware — the completion above is the real action, so a
+      // logging hiccup must never surface as a failed completion, and a campus
+      // mission must log mission_complete (not quest_complete).
+      await logFormationActivity(
+        args.kind === "campus_mission" ? "mission_complete" : "quest_complete",
+        args.campaignId,
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["formation"] });

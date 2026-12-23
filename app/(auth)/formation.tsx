@@ -51,8 +51,8 @@ export default function Formation() {
   const rsvpByEvent = new Map((rsvps ?? []).map((item) => [item.event_id, item.response]));
   const busy = rhythmLoading || badgesLoading || campaignsLoading || eventsLoading;
 
-  const onCompleteCampaign = (id: string) => {
-    completeCampaign.mutate(id, {
+  const onCompleteCampaign = (id: string, kind: string) => {
+    completeCampaign.mutate({ campaignId: id, kind }, {
       onSuccess: () => Alert.alert("Beautiful", "Your quiet act of faith is saved."),
       onError: (error) => Alert.alert("Could not save", error instanceof Error ? error.message : "Please try again."),
     });
@@ -131,7 +131,7 @@ export default function Formation() {
                       {isHouseQuest ? <HouseQuestSignal campaignId={campaign.id} /> : null}
                       <PressableScale
                         haptic="success"
-                        onPress={() => onCompleteCampaign(campaign.id)}
+                        onPress={() => onCompleteCampaign(campaign.id, campaign.kind)}
                         disabled={done || completeCampaign.isPending}
                         className={`mt-4 h-11 flex-row items-center justify-center gap-2 rounded-full ${done ? "bg-sage/25" : "bg-ink"}`}
                       >
