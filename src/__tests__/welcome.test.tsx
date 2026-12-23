@@ -33,6 +33,12 @@ jest.mock("react-native-reanimated", () => {
     FadeIn: chain(),
     FadeInDown: chain(),
     FadeInUp: chain(),
+    // Hooks used by PressableScale (the animated button in the welcome screen).
+    // Tests assert text and press behaviour, not animation, so these are inert.
+    useSharedValue: (v: unknown) => ({ value: v }),
+    useAnimatedStyle: () => ({}),
+    withSpring: (v: unknown) => v,
+    withTiming: (v: unknown) => v,
   };
 });
 
