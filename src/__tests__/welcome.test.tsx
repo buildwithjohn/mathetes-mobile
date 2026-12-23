@@ -36,6 +36,16 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
+// expo-video is a native module (no jest-expo mock), so importing the Welcome
+// screen's video hero crashes the suite at load. Stub the player hook and view.
+jest.mock("expo-video", () => {
+  const { View } = require("react-native");
+  return {
+    useVideoPlayer: () => ({ loop: false, muted: false, play: jest.fn() }),
+    VideoView: View,
+  };
+});
+
 import Welcome from "../../app/(onboarding)/welcome";
 
 describe("Welcome screen", () => {
