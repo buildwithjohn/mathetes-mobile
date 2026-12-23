@@ -28,6 +28,7 @@ import {
 import type { EarnedFormationBadge } from "@/lib/queries/formation";
 import { PressableScale } from "@/components/PressableScale";
 import { ScreenHero } from "@/components/ScreenHero";
+import { HouseQuestSignal } from "@/components/HouseQuestSignal";
 import { colors } from "@/theme/colors";
 
 export default function Formation() {
@@ -127,6 +128,7 @@ export default function Formation() {
                       <Text className="font-display text-[21px] leading-[26px] text-ink">{campaign.title}</Text>
                       {campaign.body ? <Text className="mt-2 text-[13px] leading-[19px] text-ink-soft">{campaign.body}</Text> : null}
                       {campaign.scripture_ref ? <Text className="mt-3 font-sans-semibold text-[12px] text-copper-deep">{campaign.scripture_ref}</Text> : null}
+                      {isHouseQuest ? <HouseQuestSignal campaignId={campaign.id} /> : null}
                       <PressableScale
                         haptic="success"
                         onPress={() => onCompleteCampaign(campaign.id)}

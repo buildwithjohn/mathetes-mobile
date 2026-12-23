@@ -191,6 +191,39 @@ export function useTodayProgress(): TodayProgress {
   };
 }
 
+export type HouseQuestSignal = {
+  houseName: string;
+  completed: number;
+  members: number;
+};
+
+// The gentle, aggregate house signal for a House Quest: how many of the
+// viewer's own housemates have taken part, out of the house's active members.
+// Returns null when there is nothing to show (not a house quest, no house, or
+// the backend function is not yet deployed) so the UI can simply omit it.
+export function useHouseQuestSignal(campaignId: string) {
+  const authId = useAuth((s) => s.session?.user.id ?? null);
+  return useQuery({
+    queryKey: ["formation", "house-signal", campaignId],
+    enabled: !!authId && !!campaignId,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    queryFn: async (): Promise<HouseQuestSignal | null> => {
+      const { data, error } = await supabase.rpc("house_quest_signal", {
+        p_campaign: campaignId,
+      });
+      if (error) throw error;
+      const row = data?.[0];
+      if (!row) return null;
+      return {
+        houseName: row.house_name,
+        completed: row.completed,
+        members: row.members,
+      };
+    },
+  });
+}
+
 export function useFormationCampaigns() {
   const authId = useAuth((s) => s.session?.user.id ?? null);
   return useQuery({
