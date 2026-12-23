@@ -79,6 +79,25 @@ export default function Formation() {
           </Text>
         </View>
 
+        {/* The discipleship path — the spine of the journey */}
+        <PressableScale
+          haptic="light"
+          scaleTo={0.99}
+          onPress={() => router.push("/path")}
+          className="mt-4 flex-row items-center gap-3.5 rounded-2xl border border-rule bg-paper px-5 py-4"
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-copper/10">
+            <Compass color={colors.copperDeep} size={20} strokeWidth={1.8} />
+          </View>
+          <View className="flex-1">
+            <Text className="font-sans-semibold text-[15px] text-ink">Follow the path</Text>
+            <Text className="mt-0.5 text-[12.5px] leading-[17px] text-ink-mute">
+              From first steps to a sent life — your discipleship journey.
+            </Text>
+          </View>
+          <ArrowRight color={colors.inkMute} size={18} strokeWidth={1.6} />
+        </PressableScale>
+
         {busy ? <ActivityIndicator className="mt-10" color={colors.copper} /> : <>
           <SectionLabel>Your rhythm</SectionLabel>
           <RhythmGarden dates={(rhythm ?? []).map((activity) => activity.occurred_on)} />
