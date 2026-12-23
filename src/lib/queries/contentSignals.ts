@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/stores/auth";
+import { logFormationActivity } from "@/lib/queries/formation";
 
 export type ContentSignalKind = "word" | "devotional";
 
@@ -120,10 +121,7 @@ export function useRecordContentShare() {
       });
       // Share is a private formation action too. The badge/rhythm layer keeps
       // this personal; it never publishes who shared an item.
-      void supabase.rpc("record_formation_activity", {
-        p_kind: "verse_shared",
-        p_target_key: `${kind}:${contentId}`,
-      });
+      void logFormationActivity("verse_shared", `${kind}:${contentId}`);
     },
   });
 }

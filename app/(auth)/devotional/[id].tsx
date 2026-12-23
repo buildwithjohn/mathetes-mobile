@@ -29,6 +29,7 @@ import {
 } from "@/lib/queries/content";
 import { ContentSignalBar } from "@/components/ContentSignalBar";
 import { useRecordContentShare } from "@/lib/queries/contentSignals";
+import { useLogContentRead } from "@/lib/queries/formation";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { Markdown } from "@/components/Markdown";
 import { buildDevotionCards, type DevotionCard } from "@/utils/devotionCards";
@@ -40,6 +41,9 @@ export default function DevotionalScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: dev, isLoading, isError } = useDevotional(id ?? "");
+  // Reading the devotional is a formation activity (feeds the daily rhythm and
+  // "Faithful week"). De-duped per day by the backend.
+  useLogContentRead("devotional_read", dev?.id);
 
   const { data: bookmarkId } = useDevotionalBookmark(id ?? "");
   const bookmarkMutation = useToggleDevotionalBookmark(id ?? "");

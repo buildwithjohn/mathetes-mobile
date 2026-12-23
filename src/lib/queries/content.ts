@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/stores/auth";
 import { useProfile } from "@/lib/queries/profile";
+import { logFormationActivity } from "@/lib/queries/formation";
 import type {
   Devotional,
   DevotionalSeries,
@@ -367,6 +368,8 @@ export function useSaveWordNote(wordId: string) {
         ? await supabase.from("word_notes").update({ body: body.trim() }).eq("id", existing.id)
         : await supabase.from("word_notes").insert({ user_id: profile.id, word_of_day_id: wordId, body: body.trim() });
       if (error) throw error;
+      // Saving a reflection is a formation activity (unlocks "First reflection").
+      void logFormationActivity("reflection_saved", wordId);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKeys.wordNote(wordId) }),
   });
@@ -421,6 +424,8 @@ export function useSaveDevotionalNote(devotionalId: string) {
             body: body.trim(),
           });
       if (error) throw error;
+      // Saving a reflection is a formation activity (unlocks "First reflection").
+      void logFormationActivity("reflection_saved", devotionalId);
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: contentKeys.devotionalNote(devotionalId) }),

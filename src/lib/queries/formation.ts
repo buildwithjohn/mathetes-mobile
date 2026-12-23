@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/stores/auth";
 import { useProfile } from "@/lib/queries/profile";
@@ -18,6 +20,36 @@ export const formationKeys = {
   rsvps: (eventIds: string[]) => ["formation", "rsvps", ...eventIds] as const,
   badges: ["formation", "badges"] as const,
 };
+
+export type FormationActivityKind =
+  | "word_read"
+  | "devotional_read"
+  | "plan_day_complete"
+  | "reflection_saved"
+  | "prayer_offered"
+  | "verse_shared"
+  | "quest_complete"
+  | "mission_complete";
+
+// Fire-and-forget formation logging. The ledger is secondary to the action the
+// user just took (reading, praying, sharing), so a failure here never blocks
+// them. But it is surfaced with a warning rather than silently swallowed, so a
+// broken ledger is visible in logs instead of showing up as mysterious zeros.
+// Returns whether the activity was recorded, so callers can refresh badges.
+export async function logFormationActivity(
+  kind: FormationActivityKind,
+  targetKey = ""
+): Promise<boolean> {
+  const { error } = await supabase.rpc("record_formation_activity", {
+    p_kind: kind,
+    p_target_key: targetKey,
+  });
+  if (error) {
+    console.warn(`[formation] could not log "${kind}":`, error.message);
+    return false;
+  }
+  return true;
+}
 
 export type EarnedFormationBadge = {
   key: string;
@@ -57,18 +89,7 @@ export function useMyFormationBadges() {
 export function useRecordFormationActivity() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (args: {
-      kind:
-        | "word_read"
-        | "devotional_read"
-        | "plan_day_complete"
-        | "reflection_saved"
-        | "prayer_offered"
-        | "verse_shared"
-        | "quest_complete"
-        | "mission_complete";
-      targetKey?: string;
-    }) => {
+    mutationFn: async (args: { kind: FormationActivityKind; targetKey?: string }) => {
       const { error } = await supabase.rpc("record_formation_activity", {
         p_kind: args.kind,
         p_target_key: args.targetKey ?? "",
@@ -80,6 +101,28 @@ export function useRecordFormationActivity() {
       queryClient.invalidateQueries({ queryKey: formationKeys.badges });
     },
   });
+}
+
+// Records that a piece of daily content was read, the first time it is opened
+// this session. The RPC de-dupes per day, so re-opening the same Word or
+// devotional later the same day records nothing new. This is what makes the
+// "First light" badge and the daily rhythm reflect ordinary reading, not just
+// plan/prayer/share actions.
+export function useLogContentRead(
+  kind: "word_read" | "devotional_read",
+  key: string | null | undefined
+) {
+  const queryClient = useQueryClient();
+  const loggedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!key || loggedKey.current === key) return;
+    loggedKey.current = key;
+    void logFormationActivity(kind, key).then((recorded) => {
+      if (!recorded) return;
+      queryClient.invalidateQueries({ queryKey: formationKeys.rhythm });
+      queryClient.invalidateQueries({ queryKey: formationKeys.badges });
+    });
+  }, [kind, key, queryClient]);
 }
 
 export function useFormationRhythm() {
@@ -98,6 +141,54 @@ export function useFormationRhythm() {
       return data ?? [];
     },
   });
+}
+
+export type DailyStepKey = "word" | "devotional" | "reflection";
+
+export type TodayProgress = {
+  ready: boolean;
+  total: number;
+  doneCount: number;
+  complete: boolean;
+  done: Record<DailyStepKey, boolean>;
+  // The most recent badge earned today, if any, to celebrate on the home screen.
+  badgeToday: EarnedFormationBadge | null;
+};
+
+// Derives today's daily goal (read the Word, sit with the devotional, write a
+// reflection) from the formation activity ledger. This is the spine of the
+// home-screen daily loop. "Today" is the device's local date; the backend
+// stamps occurred_on in UTC, so around local midnight a just-logged action can
+// fall on the previous/next date for an hour (WAT is UTC+1) — acceptable for
+// the daily card.
+export function useTodayProgress(): TodayProgress {
+  const rhythm = useFormationRhythm();
+  const badges = useMyFormationBadges();
+  const today = format(new Date(), "yyyy-MM-dd");
+
+  const todays = (rhythm.data ?? []).filter((a) => a.occurred_on === today);
+  const didKind = (kind: string) => todays.some((a) => a.kind === kind);
+
+  const done: Record<DailyStepKey, boolean> = {
+    word: didKind("word_read"),
+    devotional: didKind("devotional_read"),
+    reflection: didKind("reflection_saved"),
+  };
+  const doneCount = Object.values(done).filter(Boolean).length;
+  const total = 3;
+
+  const badgeToday =
+    (badges.data ?? []).find((b) => (b.earned_at ?? "").slice(0, 10) === today) ??
+    null;
+
+  return {
+    ready: rhythm.isSuccess,
+    total,
+    doneCount,
+    complete: doneCount >= total,
+    done,
+    badgeToday,
+  };
 }
 
 export function useFormationCampaigns() {

@@ -1,14 +1,16 @@
+import { useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, ActivityIndicator, Image, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { format } from "date-fns";
-import { ChevronRight, BookOpen } from "lucide-react-native";
+import { ChevronRight, BookOpen, Sunrise, NotebookPen } from "lucide-react-native";
 import { AnimatedFlame } from "@/components/AnimatedFlame";
 import { ContentSignalBar } from "@/components/ContentSignalBar";
 import { PressableScale } from "@/components/PressableScale";
 import { Ring } from "@/components/Ring";
+import { DailyGoalCard, type DailyStep } from "@/components/DailyGoalCard";
 import {
   useTodaysWordOfDay,
   useTodaysDevotional,
@@ -16,8 +18,10 @@ import {
 } from "@/lib/queries/content";
 import { useProfile } from "@/lib/queries/profile";
 import { useStreak } from "@/lib/queries/engagement";
+import { useTodayProgress } from "@/lib/queries/formation";
 import { useReadingPosition, useBibleBooks } from "@/lib/queries/bible";
 import { greeting } from "@/utils/text";
+import { haptic } from "@/utils/haptics";
 import { colors } from "@/theme/colors";
 
 // Plain-text first line of a markdown body, for the devotional preview snippet.
@@ -51,8 +55,58 @@ export default function Today() {
   const { count: streak } = useStreak();
   const { data: position } = useReadingPosition();
   const { data: books } = useBibleBooks();
+  const progress = useTodayProgress();
+
+  // One-shot celebration the moment the day is completed during this session.
+  // On first load we only record the starting state, so returning to an
+  // already-finished day does not re-trigger the flourish.
+  const [celebrate, setCelebrate] = useState(false);
+  const prevComplete = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!progress.ready) return;
+    if (prevComplete.current === null) {
+      prevComplete.current = progress.complete;
+      return;
+    }
+    if (!prevComplete.current && progress.complete) {
+      setCelebrate(true);
+      haptic("success");
+      const timer = setTimeout(() => setCelebrate(false), 4500);
+      prevComplete.current = progress.complete;
+      return () => clearTimeout(timer);
+    }
+    prevComplete.current = progress.complete;
+  }, [progress.ready, progress.complete]);
 
   const firstName = profile?.name?.trim().split(/\s+/)[0] ?? null;
+
+  const devId = devotional.data?.id;
+  const dailySteps: DailyStep[] = [
+    {
+      key: "word",
+      label: "Read the Word",
+      hint: "Today's verse and reflection",
+      done: progress.done.word,
+      onPress: () => router.push(`/word/${todayKey()}`),
+      Icon: BookOpen,
+    },
+    {
+      key: "devotional",
+      label: "Sit with the devotional",
+      hint: devotional.data?.title ?? "Today's devotional",
+      done: progress.done.devotional,
+      onPress: () => router.push(devId ? `/devotional/${devId}` : "/devotionals"),
+      Icon: Sunrise,
+    },
+    {
+      key: "reflection",
+      label: "Write a reflection",
+      hint: "A line on what God is showing you",
+      done: progress.done.reflection,
+      onPress: () => router.push(devId ? `/devotional/${devId}` : `/word/${todayKey()}`),
+      Icon: NotebookPen,
+    },
+  ];
 
   const positionBook =
     position?.book_id != null
@@ -236,6 +290,17 @@ export default function Today() {
 
           {/* CONTENT SHEET — rises over the image edge for depth */}
           <View className="-mt-6 rounded-t-[30px] bg-parchment pt-7">
+          {/* DAILY LOOP — the one clear goal for today, the spine of the habit */}
+          <View className="px-5 pb-1">
+            <DailyGoalCard
+              doneCount={progress.doneCount}
+              total={progress.total}
+              complete={progress.complete}
+              steps={dailySteps}
+              badgeTitle={progress.badgeToday?.title ?? null}
+              celebrate={celebrate}
+            />
+          </View>
           {/* Section: today's reflection */}
           <View className="flex-row items-end justify-between gap-3 px-6 pb-3">
             <View className="min-w-0">

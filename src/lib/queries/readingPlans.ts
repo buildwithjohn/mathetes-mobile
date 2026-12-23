@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/stores/auth";
+import { logFormationActivity } from "@/lib/queries/formation";
 import type {
   ReadingPlan,
   ReadingPlanDay,
@@ -178,10 +179,7 @@ export function useCompletePlanDay(planId: string) {
       queryClient.invalidateQueries({ queryKey: planKeys.sub(planId) });
       queryClient.invalidateQueries({ queryKey: planKeys.mySubs });
       queryClient.invalidateQueries({ queryKey: ["reading_plans", "progress"] });
-      void supabase.rpc("record_formation_activity", {
-        p_kind: "plan_day_complete",
-        p_target_key: args.dayId,
-      });
+      void logFormationActivity("plan_day_complete", args.dayId);
     },
   });
 }

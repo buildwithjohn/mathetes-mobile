@@ -20,6 +20,7 @@ import {
   useToggleWordBookmark,
   useWordBookmark,
 } from "@/lib/queries/content";
+import { useLogContentRead } from "@/lib/queries/formation";
 import { ContentSignalBar } from "@/components/ContentSignalBar";
 import { PressableScale } from "@/components/PressableScale";
 import { sentences } from "@/utils/text";
@@ -35,6 +36,9 @@ export default function WordExpanded() {
   const saveWordNote = useSaveWordNote(word?.id ?? "");
   const wordBookmark = useWordBookmark(word?.id ?? "");
   const bookmarkMutation = useToggleWordBookmark(word?.id ?? "");
+  // Reading the Word of the Day is a formation activity (unlocks "First light"
+  // and feeds the daily rhythm). De-duped per day by the backend.
+  useLogContentRead("word_read", word?.id);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteBody, setNoteBody] = useState("");
 

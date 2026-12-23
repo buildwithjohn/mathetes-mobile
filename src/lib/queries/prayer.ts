@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/queries/profile";
+import { logFormationActivity } from "@/lib/queries/formation";
 import type { PrayerRequest, ReactionEmoji, UserProfile } from "@/lib/database.types";
 
 export const prayerKeys = {
@@ -144,10 +145,7 @@ export function useTogglePray() {
     onSuccess: (_result, args) => {
       queryClient.invalidateQueries({ queryKey: prayerKeys.requests });
       if (args.on) {
-        void supabase.rpc("record_formation_activity", {
-          p_kind: "prayer_offered",
-          p_target_key: args.requestId,
-        });
+        void logFormationActivity("prayer_offered", args.requestId);
       }
     },
   });
