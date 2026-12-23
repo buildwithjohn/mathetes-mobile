@@ -68,11 +68,7 @@ export default function CircleDetailsScreen() {
     }
   );
   const changePhoto = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert("Photo access needed", "Allow access to choose a Circle photo.");
-      return;
-    }
+    // System photo picker needs no media permission (Google Play photo/video policy).
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.75, aspect: [1, 1], allowsEditing: true });
     if (result.canceled || !result.assets[0]?.uri) return;
     const uri = result.assets[0].uri;

@@ -166,11 +166,13 @@ export default function Studio() {
   const onSave = async () => {
     try {
       setBusy("save");
-      const { status } = await MediaLibrary.requestPermissionsAsync();
+      // Write-only permission: lets us add the image to the gallery without the
+      // broad READ_MEDIA_IMAGES permission (Google Play photo/video policy).
+      const { status } = await MediaLibrary.requestPermissionsAsync(true);
       if (status !== "granted") {
         Alert.alert(
           "Photo access needed",
-          "Allow access to your photos to save this verse image."
+          "Allow Mathetes to save images to your photos to keep this verse image."
         );
         return;
       }

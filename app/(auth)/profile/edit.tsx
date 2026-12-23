@@ -88,14 +88,8 @@ export default function EditProfile() {
   });
 
   const onPickPhoto = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(
-        "Photo access needed",
-        "Allow access to your photos to set a profile picture."
-      );
-      return;
-    }
+    // Uses the Android system photo picker / iOS picker, which needs no media
+    // permission (Google Play photo/video policy).
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,

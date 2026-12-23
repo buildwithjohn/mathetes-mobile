@@ -28,6 +28,7 @@ import {
 import type { EarnedFormationBadge } from "@/lib/queries/formation";
 import { PressableScale } from "@/components/PressableScale";
 import { ScreenHero } from "@/components/ScreenHero";
+import { HouseQuestSignal } from "@/components/HouseQuestSignal";
 import { colors } from "@/theme/colors";
 
 export default function Formation() {
@@ -50,8 +51,8 @@ export default function Formation() {
   const rsvpByEvent = new Map((rsvps ?? []).map((item) => [item.event_id, item.response]));
   const busy = rhythmLoading || badgesLoading || campaignsLoading || eventsLoading;
 
-  const onCompleteCampaign = (id: string) => {
-    completeCampaign.mutate(id, {
+  const onCompleteCampaign = (id: string, kind: string) => {
+    completeCampaign.mutate({ campaignId: id, kind }, {
       onSuccess: () => Alert.alert("Beautiful", "Your quiet act of faith is saved."),
       onError: (error) => Alert.alert("Could not save", error instanceof Error ? error.message : "Please try again."),
     });
@@ -78,6 +79,25 @@ export default function Formation() {
             This space is yours. There are no rankings here—only invitations to keep showing up.
           </Text>
         </View>
+
+        {/* The discipleship path — the spine of the journey */}
+        <PressableScale
+          haptic="light"
+          scaleTo={0.99}
+          onPress={() => router.push("/path")}
+          className="mt-4 flex-row items-center gap-3.5 rounded-2xl border border-rule bg-paper px-5 py-4"
+        >
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-copper/10">
+            <Compass color={colors.copperDeep} size={20} strokeWidth={1.8} />
+          </View>
+          <View className="flex-1">
+            <Text className="font-sans-semibold text-[15px] text-ink">Follow the path</Text>
+            <Text className="mt-0.5 text-[12.5px] leading-[17px] text-ink-mute">
+              From first steps to a sent life — your discipleship journey.
+            </Text>
+          </View>
+          <ArrowRight color={colors.inkMute} size={18} strokeWidth={1.6} />
+        </PressableScale>
 
         {busy ? <ActivityIndicator className="mt-10" color={colors.copper} /> : <>
           <SectionLabel>Your rhythm</SectionLabel>
@@ -108,9 +128,10 @@ export default function Formation() {
                       <Text className="font-display text-[21px] leading-[26px] text-ink">{campaign.title}</Text>
                       {campaign.body ? <Text className="mt-2 text-[13px] leading-[19px] text-ink-soft">{campaign.body}</Text> : null}
                       {campaign.scripture_ref ? <Text className="mt-3 font-sans-semibold text-[12px] text-copper-deep">{campaign.scripture_ref}</Text> : null}
+                      {isHouseQuest ? <HouseQuestSignal campaignId={campaign.id} /> : null}
                       <PressableScale
                         haptic="success"
-                        onPress={() => onCompleteCampaign(campaign.id)}
+                        onPress={() => onCompleteCampaign(campaign.id, campaign.kind)}
                         disabled={done || completeCampaign.isPending}
                         className={`mt-4 h-11 flex-row items-center justify-center gap-2 rounded-full ${done ? "bg-sage/25" : "bg-ink"}`}
                       >

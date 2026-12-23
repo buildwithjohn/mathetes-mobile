@@ -255,14 +255,7 @@ export default function ChatScreen() {
   };
 
   const onPickImage = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(
-        "Photo access needed",
-        "Allow access to your photos to share an image."
-      );
-      return;
-    }
+    // System photo picker needs no media permission (Google Play photo/video policy).
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.7,

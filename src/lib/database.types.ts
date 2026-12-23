@@ -3382,6 +3382,14 @@ export type Database = {
           share_count: number
         }[]
       }
+      house_quest_signal: {
+        Args: { p_campaign: string }
+        Returns: {
+          completed: number
+          house_name: string
+          members: number
+        }[]
+      }
       create_circle: {
         Args: {
           p_description?: string
